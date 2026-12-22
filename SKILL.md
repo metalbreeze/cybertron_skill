@@ -51,6 +51,19 @@ This skill guides full-stack development for cybertron.studio projects:
 
 12. **Confirm understanding by restating, not by saying "yes"**: When the user asks "你理解了吗？" / "我的话理解了吗？" / "懂了吗？" or any similar comprehension check, do NOT reply with a bare "yes/understood". Instead, **paraphrase in your own words the thing they just described** (the problem, decision, or constraint they raised) so they can verify alignment before you act. A restatement proves comprehension and surfaces any misread early; a bare "yes" hides misunderstandings. Then proceed with the work.
 
+13. **Listen on all IPv4 interfaces.** Bind both the frontend development server and the Go HTTP server to `0.0.0.0` on their configured ports. Keep launch scripts consistent with this binding and verify the running listeners.
+
+14. **Support reverse proxies.** Support an externally configured mount path (including `/`) and HTTPS termination at the proxy. Build browser routes, asset URLs, API calls and local file links from the public base path and origin. Verify the page, a static asset and an API response through the proxy at the deployed prefix.
+
+15. **Keep each runtime control setting in one place: the app's ini file.** The listen address, trusted reverse proxies, trusted origins, the cookie `Secure` flag, the hosts the dev server accepts and demo/seed-data switches are read **only** from the application's ini file (e.g. `env.app.ini`, passed with `--env-ini`).
+    - Do not also accept environment variables for them. Do not put them in systemd units (`Environment=`), drop-in overrides, launchd plists, `docker run -e` or start scripts. A setting stored in two places lets one copy silently override the other.
+    - If a former environment variable for one of these settings is still set, refuse to start and name the ini key to use instead.
+    - **Permissive defaults, the same in development and in release builds:** listen on all addresses, trust any reverse proxy (`0.0.0.0/0,::/0`), let the dev server accept any `Host`, leave cookie `Secure` off (plain HTTP). Tighten a deployment by editing its ini: specific proxy IPs, `127.0.0.1:<port>`, `cookie_secure = true` behind HTTPS. Never tighten it by adding environment variables.
+    - Trusting any proxy only makes the logged client IP forgeable. Under this default, never use the client IP for authorization or rate limiting. Keep the cross-origin (CSRF) check on: allowing any proxy does not mean allowing any origin.
+    - Install scripts write these keys into the deployed ini on first install, each with its default and a one-line comment. On upgrade they add only missing keys and never change existing values, so administrators find every switch in that one file. The shipped systemd unit has no `Environment=` lines.
+    - Tests that need other values (e.g. E2E ports) layer a second, committed ini on top (`--env-ini base.ini --env-ini e2e.ini`, the later file wins) instead of setting environment variables.
+    - Put ini comments on their own lines. A simple `key = value` reader treats a trailing `# …` as part of the value.
+
 ---
 
 ## Project Structure
@@ -73,7 +86,7 @@ project-root/
 │   │   ├── model/         # GORM models (= DB schema)
 │   │   ├── repository/    # DB access layer
 │   │   └── service/       # Business logic
-│   ├── config/            # Config loading (env vars)
+│   ├── config/            # Config loading (the app ini file, see Core Principle 15)
 │   └── go.mod
 ├── interface.md            # ← AUTO-UPDATED: all API endpoints
 └── database.md             # ← AUTO-UPDATED: all DB tables/columns
@@ -182,7 +195,9 @@ backend_port  = 3592
 
 ```ts
 server: {
+  host: '0.0.0.0',
   port: 3591,
+  allowedHosts: true,   // from env.app.ini `allowed_hosts`, default any host (Core Principle 15)
   proxy: {
     '/api': { target: 'http://localhost:3592', changeOrigin: true }
   }
@@ -192,11 +207,19 @@ server: {
 ### Apply to Go (`backend/cmd/server/main.go`)
 
 ```go
-port := os.Getenv("PORT")
-if port == "" {
-    port = "3592"
+// Listen address and trusted proxies come only from the app ini (Core Principle 15), not from env vars.
+addr := ini["http_addr"]
+if addr == "" {
+    addr = "0.0.0.0:3592" // default: all addresses
 }
-r.Run(":" + port)
+proxies := ini["trusted_proxies"]
+if proxies == "" {
+    proxies = "0.0.0.0/0,::/0" // default: trust any reverse proxy
+}
+if err := r.SetTrustedProxies(strings.Split(proxies, ",")); err != nil {
+    log.Fatal(err)
+}
+r.Run(addr)
 ```
 
 ### SKIP List Rationale
