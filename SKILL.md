@@ -1,6 +1,6 @@
 ---
 name: cybertron-studio
-description: Full-stack scaffold and development assistant for cybertron.studio projects — React frontend + Go backend + SQLite/MySQL/PostgreSQL. Use this skill whenever the user is working on a cybertron.studio app, building a new full-stack service with React + Go, scaffolding API routes in Go, modifying database schema, writing frontend React components, or setting up HTTP logging middleware. Also trigger when the user wants to update interface.md or database.md docs, switch databases from SQLite to MySQL/PostgreSQL, or set up request/response logging for internal or external HTTP calls. Also trigger when the user mentions "port", "dev server", "localhost", or asks why ports are colliding. If the user mentions "cybertron", "cybertron.studio", or is building a React+Go project, use this skill immediately.
+description: Full-stack scaffold and development assistant for cybertron.studio projects — React frontend + Go backend + SQLite/MySQL/PostgreSQL. Use this skill whenever the user is working on a cybertron.studio app, building a new full-stack service with React + Go, scaffolding API routes in Go, modifying database schema, writing frontend React components, or setting up HTTP logging middleware. Also trigger when the user wants to update interface.md or database.md docs, switch databases from SQLite to MySQL/PostgreSQL, or set up request/response logging for internal or external HTTP calls. Also trigger when the user mentions "port", "dev server", "localhost", or asks why ports are colliding, or when writing or revising Chinese UI text, prompts or error messages (界面文字/提示/报错文案, 口语化, 书面语). If the user mentions "cybertron", "cybertron.studio", or is building a React+Go project, use this skill immediately.
 ---
 
 # cybertron.studio Development Skill
@@ -63,6 +63,8 @@ This skill guides full-stack development for cybertron.studio projects:
     - Install scripts write these keys into the deployed ini on first install, each with its default and a one-line comment. On upgrade they add only missing keys and never change existing values, so administrators find every switch in that one file. The shipped systemd unit has no `Environment=` lines.
     - Tests that need other values (e.g. E2E ports) layer a second, committed ini on top (`--env-ini base.ini --env-ini e2e.ini`, the later file wins) instead of setting environment variables.
     - Put ini comments on their own lines. A simple `key = value` reader treats a trailing `# …` as part of the value.
+
+16. **Write Chinese UI text in concise written style, never colloquial.** This covers page text, buttons, dialogs and error messages, including errors the backend returns for display. Write 「未勾选」 not 「没勾选」, 「无法提交」 not 「现在不能提交」, 「如不需要请点「删除」」 not 「不要了请点「删除」」, 「暂无收货地址」 not 「还没有收货地址」. Say what is wrong and what to do next. Keep wording the user dictated, including button names, exactly as given. When revising existing text, change the frontend and backend together, change nothing but the text, show the user a numbered before/after table, and release once. Read `references/ui-wording.md` first; `scripts/ui_wording.py` scans, replaces and verifies.
 
 ---
 
@@ -130,7 +132,7 @@ Read `references/react-frontend.md` for:
 
 ### When setting up or migrating the database
 
-Read `references/go-backend.md` → section "Database Setup & Migration" for GORM config that supports SQLite, MySQL, and PostgreSQL via a single env var.
+Read `references/go-backend.md` → section "Database Setup & Migration" for GORM config that supports SQLite, MySQL, and PostgreSQL via `db_driver` / `db_dsn` in the app ini.
 
 ---
 
@@ -158,6 +160,7 @@ Then follow the templates in the reference files.
 - `references/go-backend.md` — Go backend patterns: middleware, GORM setup, handler templates, interface.md & database.md formats
 - `references/react-frontend.md` — React patterns: responsive layout, API client, component structure, TypeScript types
 - `references/external-api-docs.md` — How to find and verify endpoint paths for any third-party API (payment, ad platform, ERP, OAuth, etc.). Verification ladder, time-based SDK staleness heuristics, real-world failure examples. **Read before writing any external API client.**
+- `references/ui-wording.md` — Chinese UI wording: colloquial → written table, and the workflow for revising a whole app's text safely. **Read before writing or revising UI text.** Comes with `scripts/ui_wording.py` (`scan` / `table` / `apply` / `check`)
 
 Read the relevant reference file before writing any code.
 

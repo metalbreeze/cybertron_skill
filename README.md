@@ -23,6 +23,7 @@
 
 > 根目录的 `SKILL.md`（`cybertron-studio`）是一个独立的全栈脚手架 skill（React 前端 + Go 后端 +
 > SQLite/MySQL/PostgreSQL），与上表可复用的专项 skill 性质不同，按需单独使用。
+> 引入时连同 `references/`（后端与前端模板、接口核对、界面文字规范）和 `scripts/`（界面文字扫描与核对脚本）一起拷贝。
 
 ## 怎么用
 
