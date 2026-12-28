@@ -1,6 +1,6 @@
 ---
 name: cdp-test-browser
-description: 使用独立、持久的 Chrome 测试实例，通过 CDP 与 Playwright 验证网站、复用测试登录和截图。适用于真实浏览器 E2E、测试 Chrome/profile 配置及多项目隔离；单元测试或不需要浏览器的接口检查不必使用。
+description: 使用独立、持久的 Chrome 测试实例，通过 CDP 与 Playwright 验证网站、复用测试登录和截图。Use this skill whenever 需要在线上/真站页面上操作或核对结果、需要用户登录后的页面、带登录态调用同源接口、配置测试 Chrome/profile 或多项目隔离，或要用 Playwright 脚本驱动一个已登录的浏览器；用户提到 测试浏览器 / 测试 Chrome / 真站测试 / 端到端测试 / E2E / connectOverCDP / 9333 / 调试端口 / 登录态 / 多个 agent 或会话共用浏览器 时。claude-in-chrome 扩展或内置浏览器不可用、需要脚本化批量操作时首选。单元测试或不需要浏览器的接口检查不必使用。
 ---
 
 # 项目测试 Chrome
@@ -38,6 +38,19 @@ PROJECT_ID=my-project node "$K/scripts/cdp.mjs" shot /tmp/my-project.png
 
 详细配置、已有 profile 的迁移和并行使用见 [profile-strategy.md](references/profile-strategy.md)。
 需要按钮操作、同源查询或自己的 Playwright 脚本时读 [browser-operations.md](references/browser-operations.md)。
+
+## 兼容旧用法
+
+未给 `PROJECT_ID` 时按旧版脚本的规则处理，已有的启动脚本、文档和正在运行的浏览器不必改动：
+
+| 旧用法 | 处理 |
+|---|---|
+| `start.sh`、`cdp.mjs`、`stop.mjs` 不带任何配置 | 本项目没有自己的资料，而 `default` 资料存在且未归属某项目时，使用 `default`（端口 9333） |
+| `PROFILE=x PORT=y start.sh` | 使用该资料，与当前目录无关 |
+| `CDP_PORT=y node cdp.mjs …`、`node stop.mjs y` | 查出该端口上运行的是哪一份测试资料，核对后使用 |
+
+此时标签页取第一个匹配项并给出提示，`click` 允许部分匹配。端口上的浏览器仍须使用本 skill 资料目录下的资料，否则拒绝操作。
+旧版启动的实例不需要重启。新项目一律指定 `PROJECT_ID`；首个以 `PROJECT_ID` 加 `PROFILE=default` 启动的项目将认领 `default`，此后其他项目不带配置时不再使用它。
 
 ## 登录与验证范围
 

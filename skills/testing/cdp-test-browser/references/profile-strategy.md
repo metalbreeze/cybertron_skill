@@ -39,12 +39,15 @@ PROJECT_ID=storefront PROFILE=storefront-worker2 node "$K/scripts/cdp.mjs" statu
 
 先确认旧资料是否确属该项目，并记录实际user-data-dir与占用情况。
 已在此资料根目录中的旧测试profile可显式指定 `PROFILE` 继续使用。
-若旧实例无法通过CDP查询启动参数（例如没有`--enable-automation`），脚本不会只认端口：
-等原测试工作完成、正常关闭旧实例后，用同一PROFILE重新启动并登记，登录资料仍然保留。
+若旧实例无法通过CDP查询启动参数（例如没有`--enable-automation`），脚本改为读取监听该端口的进程的命令行，
+同样核对资料目录和端口，不需要重启旧实例；Windows没有这条途径，须正常关闭后用同一PROFILE重新启动。
+未给PROJECT_ID启动的实例不加`--enable-automation`，与旧版一致（该参数会让网页检测到自动化控制）。
+异常关机留下的占用标记会自动识别：标记指向的进程已不在时正常启动，由Chrome自行清理。
 不要为绕过核验关闭用户其他窗口、删除Singleton锁或重新创建一份空资料。
 
-如果用户明确要求复制已登录的测试资料，只在源实例正常关闭后复制，保留私有权限，
-排除Singleton锁、DevToolsActivePort及缓存，并为目标实例建立自己的记录。
+如果用户明确要求复制已登录的测试资料，运行 `scripts/clone-profile.sh <源资料名> <新资料名>`，
+再以新资料名启动。它排除Singleton锁、DevToolsActivePort及缓存，目标已存在时拒绝。
+源实例最好先正常关闭：运行中也能复制，但刚更新的登录状态未必已写入磁盘。
 默认不克隆资料；尤其不从日常浏览器复制整份个人登录环境。
 
 ## 支持与限制
